@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -47,6 +48,7 @@ public class De_Camino_Al_Registro extends AppCompatActivity {
         EditText etName = findViewById(R.id.et_name);
         EditText etPassword = findViewById(R.id.et_password);
         EditText etPhone = findViewById(R.id.et_phone);
+        Spinner spinnerRole = findViewById(R.id.spinner_role);
 
         Button btnBack = findViewById(R.id.btn_register_back);
         btnBack.setOnClickListener(v -> finish());
@@ -56,11 +58,13 @@ public class De_Camino_Al_Registro extends AppCompatActivity {
             String name = etName.getText().toString().trim();
             String password = etPassword.getText().toString().trim();
             String phone = etPhone.getText().toString().trim();
+            String selectedRoleText = spinnerRole.getSelectedItem().toString();
+            String rol = selectedRoleText.toLowerCase().contains("administrador") ? "admin" : "user";
 
             if (name.isEmpty() || password.isEmpty() || phone.isEmpty()) {
                 Toast.makeText(De_Camino_Al_Registro.this, "completar todos los campos", Toast.LENGTH_SHORT).show();
             } else {
-                Usuario usuario = new Usuario(name, phone, password);
+                Usuario usuario = new Usuario(name, phone, password, rol);
                 boolean inserted = usuarioDB.insertarUsuario(usuario);
                 if (inserted) {
                     Toast.makeText(De_Camino_Al_Registro.this, "Registro completado en Base de Datos", Toast.LENGTH_SHORT).show();

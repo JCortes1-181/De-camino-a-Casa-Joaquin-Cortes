@@ -17,7 +17,11 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.decaminoacasa.DB.Clases.Anuncio;
+import com.example.decaminoacasa.DB.Clases.Mascota;
 import com.example.decaminoacasa.DB.Clases.Usuario;
+import com.example.decaminoacasa.DB.Modelo.AnuncioDB;
+import com.example.decaminoacasa.DB.Modelo.MascotaDB;
 import com.example.decaminoacasa.DB.Modelo.UsuarioDB;
 
 import java.util.List;
@@ -28,6 +32,8 @@ import java.util.List;
 public class AdminActivity extends AppCompatActivity {
 
     private UsuarioDB usuarioDB;
+    private MascotaDB mascotaDB;
+    private AnuncioDB anuncioDB;
     private LinearLayout containerUsers;
 
     /**
@@ -48,6 +54,8 @@ public class AdminActivity extends AppCompatActivity {
         });
 
         usuarioDB = new UsuarioDB(this);
+        mascotaDB = new MascotaDB(this);
+        anuncioDB = new AnuncioDB(this);
         containerUsers = findViewById(R.id.container_admin_users);
 
         Button btnLogout = findViewById(R.id.btn_admin_logout);
@@ -58,7 +66,80 @@ public class AdminActivity extends AppCompatActivity {
             finish();
         });
 
+        Button btnViewAllTables = findViewById(R.id.btn_view_all_tables);
+        btnViewAllTables.setOnClickListener(v -> {
+            CharSequence[] tablas = {"Usuarios", "Mascotas", "Anuncios"};
+            new AlertDialog.Builder(this)
+                .setTitle("Selecciona la tabla a visualizar")
+                .setItems(tablas, (dialog, which) -> {
+                    if (which == 0) {
+                        mostrarContenidoTablaUsuarios();
+                    } else if (which == 1) {
+                        mostrarContenidoTablaMascotas();
+                    } else if (which == 2) {
+                        mostrarContenidoTablaAnuncios();
+                    }
+                })
+                .show();
+        });
+
         cargarUsuarios();
+    }
+
+    private void mostrarContenidoTablaUsuarios() {
+        List<Usuario> lista = usuarioDB.obtenerTodosLosUsuarios();
+        StringBuilder sb = new StringBuilder();
+        for (Usuario u : lista) {
+            sb.append("ID: ").append(u.getId())
+              .append("\nNombre: ").append(u.getNombre())
+              .append("\nTeléfono: ").append(u.getTelefono())
+              .append("\nRol: ").append(u.getRol())
+              .append("\nEstado: ").append(u.getEstado())
+              .append("\n-------------------\n");
+        }
+        if (sb.length() == 0) sb.append("No hay registros en usuarios.");
+        mostrarDialogoTabla("Tabla: Usuarios", sb.toString());
+    }
+
+    private void mostrarContenidoTablaMascotas() {
+        List<Mascota> lista = mascotaDB.obtenerTodasLasMascotas();
+        StringBuilder sb = new StringBuilder();
+        for (Mascota m : lista) {
+            sb.append("ID: ").append(m.getId())
+              .append("\nNombre: ").append(m.getNombre())
+              .append("\nColor: ").append(m.getColor())
+              .append("\nRaza: ").append(m.getRaza())
+              .append("\nCollar: ").append(m.getCollar())
+              .append("\nGPS: ").append(m.getUbicacionGps())
+              .append("\nCreador: ").append(m.getUsuarioCreador())
+              .append("\n-------------------\n");
+        }
+        if (sb.length() == 0) sb.append("No hay registros en mascotas.");
+        mostrarDialogoTabla("Tabla: Mascotas", sb.toString());
+    }
+
+    private void mostrarContenidoTablaAnuncios() {
+        List<Anuncio> lista = anuncioDB.obtenerTodosLosAnuncios();
+        StringBuilder sb = new StringBuilder();
+        for (Anuncio a : lista) {
+            sb.append("ID: ").append(a.getId())
+              .append("\nUsuario ID: ").append(a.getUsuarioId())
+              .append("\nMascotas IDs: ").append(a.getMascotaIds())
+              .append("\nCantidad: ").append(a.getCantidadMascotas())
+              .append("\nHora: ").append(a.getHora())
+              .append("\nEstado: ").append(a.getEstado())
+              .append("\n-------------------\n");
+        }
+        if (sb.length() == 0) sb.append("No hay registros en anuncios.");
+        mostrarDialogoTabla("Tabla: Anuncios", sb.toString());
+    }
+
+    private void mostrarDialogoTabla(String titulo, String contenido) {
+        new AlertDialog.Builder(this)
+            .setTitle(titulo)
+            .setMessage(contenido)
+            .setPositiveButton("Cerrar", null)
+            .show();
     }
 
     /**

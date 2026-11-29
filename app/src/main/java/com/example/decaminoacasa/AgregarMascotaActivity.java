@@ -6,7 +6,9 @@ import android.os.Bundle;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -24,18 +26,25 @@ import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class AgregarMascotaActivity extends AppCompatActivity {
 
     private FusedLocationProviderClient fusedLocationClient;
     private EditText etLocation;
+    private EditText etName, etColor, etRaza, etInfo;
+    private CheckBox cbCollar;
+    private TextView tvPetsCount;
     private WebView wvMapPicker;
     private static final int LOCATION_PERMISSION_REQUEST_CODE = 1001;
     private String username;
 
-    private double currentLat = -33.4489;
-    private double currentLng = -70.6693;
+    private double currentLat = -20.2141;
+    private double currentLng = -70.1522;
+
+    private final List<Mascota> mascotasTemp = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,10 +60,13 @@ public class AgregarMascotaActivity extends AppCompatActivity {
         username = getIntent().getStringExtra("username");
         if (username == null) username = "joaquin";
 
-        EditText etName = findViewById(R.id.et_pet_name);
-        EditText etColor = findViewById(R.id.et_pet_color);
-        EditText etInfo = findViewById(R.id.et_pet_info);
+        etName = findViewById(R.id.et_pet_name);
+        etColor = findViewById(R.id.et_pet_color);
+        etRaza = findViewById(R.id.et_pet_raza);
+        cbCollar = findViewById(R.id.cb_pet_collar);
+        etInfo = findViewById(R.id.et_pet_info);
         etLocation = findViewById(R.id.et_pet_location);
+        tvPetsCount = findViewById(R.id.tv_pets_count);
         wvMapPicker = findViewById(R.id.wv_map_picker);
 
         wvMapPicker.getSettings().setJavaScriptEnabled(true);
@@ -80,32 +92,87 @@ public class AgregarMascotaActivity extends AppCompatActivity {
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
         verificarYObtenerUbicacion();
 
-        Button btnSave = findViewById(R.id.btn_save_pet);
+        Button btnAddAnother = findViewById(R.id.btn_add_another_pet);
+        Button btnSaveAnnouncement = findViewById(R.id.btn_save_announcement);
         Button btnCancel = findViewById(R.id.btn_cancel_pet);
 
         btnCancel.setOnClickListener(v -> finish());
 
-        btnSave.setOnClickListener(v -> {
-            String name = etName.getText().toString().trim();
-            String color = etColor.getText().toString().trim();
-            String info = etInfo.getText().toString().trim();
-            String location = etLocation.getText().toString().trim();
-
-            if (name.isEmpty() || color.isEmpty() || info.isEmpty() || location.isEmpty()) {
-                Toast.makeText(this, "Por favor completa todos los campos", Toast.LENGTH_SHORT).show();
-            } else {
-                Mascota mascota = new Mascota(name, color, info, location, username);
-                long mascotaId = new MascotaDB(this).insertarMascota(mascota);
-                if (mascotaId != -1) {
-                    new AnuncioDB(this).insertarAnuncio(username, (int) mascotaId);
-                    Toast.makeText(this, "¡Aviso y mascota guardados con éxito!", Toast.LENGTH_SHORT).show();
-                    setResult(RESULT_OK);
-                    finish();
-                } else {
-                    Toast.makeText(this, "Error al guardar el aviso", Toast.LENGTH_SHORT).show();
-                }
+        btnAddAnother.setOnClickListener(v -> {
+            if (agregarMascotaTemporal()) {
+                Toast.makeText(this, "Mascota añadida. Puedes agregar otra.", Toast.LENGTH_SHORT).show();
+                limpiarCamposMascota();
             }
         });
+
+        btnSaveAnnouncement.setOnClickListener(v -> {
+            boolean camposConDatos = !etName.getText().toString().trim().isEmpty() ||
+                                    !etColor.getText().toString().trim().isEmpty() ||
+                                    !etRaza.getText().toString().trim().isEmpty();
+            if (camposConDatos) {
+                agregarMascotaTemporal();
+            }
+
+            if (mascotasTemp.isEmpty()) {
+                Toast.makeText(this, "Debes agregar al menos una mascota al anuncio", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            MascotaDB mascotaDB = new MascotaDB(this);
+            AnuncioDB anuncioDB = new AnuncioDB(this);
+
+            List<Long> idsMascotas = new ArrayList<>();
+            for (Mascota m : mascotasTemp) {
+                long mId = mascotaDB.insertarMascota(m);
+                if (mId != -1) {
+                    idsMascotas.add(mId);
+                }
+            }
+
+            if (!idsMascotas.isEmpty()) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < idsMascotas.size(); i++) {
+                    sb.append(idsMascotas.get(i));
+                    if (i < idsMascotas.size() - 1) {
+                        sb.append(",");
+                    }
+                }
+                anuncioDB.insertarAnuncio(username, sb.toString(), mascotasTemp.size());
+                Toast.makeText(this, "¡Anuncio publicado con éxito (" + mascotasTemp.size() + " mascotas)!", Toast.LENGTH_SHORT).show();
+                setResult(RESULT_OK);
+                finish();
+            } else {
+                Toast.makeText(this, "Error al publicar el anuncio", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private boolean agregarMascotaTemporal() {
+        String name = etName.getText().toString().trim();
+        String color = etColor.getText().toString().trim();
+        String raza = etRaza.getText().toString().trim();
+        String collar = cbCollar.isChecked() ? "Sí" : "No";
+        String info = etInfo.getText().toString().trim();
+        String location = etLocation.getText().toString().trim();
+
+        if (name.isEmpty() || color.isEmpty() || raza.isEmpty() || location.isEmpty()) {
+            Toast.makeText(this, "Completa nombre, color, raza y ubicación", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+
+        Mascota mascota = new Mascota(name, color, raza, collar, info, location, username);
+        mascotasTemp.add(mascota);
+        tvPetsCount.setText("Mascotas añadidas a este anuncio: " + mascotasTemp.size());
+        return true;
+    }
+
+    private void limpiarCamposMascota() {
+        etName.setText("");
+        etColor.setText("");
+        etRaza.setText("");
+        cbCollar.setChecked(false);
+        etInfo.setText("");
+        etName.requestFocus();
     }
 
     private void verificarYObtenerUbicacion() {
@@ -167,7 +234,7 @@ public class AgregarMascotaActivity extends AppCompatActivity {
                 "  window.location.href = 'latlng://' + pos.lat + ',' + pos.lng;" +
                 "});" +
                 "</script></body></html>";
-                wvMapPicker.loadDataWithBaseURL(null, htmlMap, "text/html", "UTF-8", null);
+        wvMapPicker.loadDataWithBaseURL(null, htmlMap, "text/html", "UTF-8", null);
     }
 
     @Override

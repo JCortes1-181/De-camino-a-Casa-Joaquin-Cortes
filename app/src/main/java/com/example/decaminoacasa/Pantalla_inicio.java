@@ -114,10 +114,9 @@ public class Pantalla_inicio extends AppCompatActivity {
 
         List<Anuncio> anuncios = anuncioDB.obtenerAnunciosActivos();
         for (Anuncio anuncio : anuncios) {
-            Mascota mascota = mascotaDB.obtenerMascotaPorId(anuncio.getMascotaId());
+            Mascota mascota = mascotaDB.obtenerMascotaPorId(anuncio.getPrimerMascotaId());
             if (mascota == null) continue;
 
-            // Apply search filter (only by pet name)
             if (query != null && !query.trim().isEmpty()) {
                 String q = query.toLowerCase(Locale.getDefault());
                 boolean matches = mascota.getNombre().toLowerCase(Locale.getDefault()).contains(q);
@@ -131,14 +130,19 @@ public class Pantalla_inicio extends AppCompatActivity {
             TextView tvCreator = card.findViewById(R.id.tv_card_creator);
             Button btnDeleteAd = card.findViewById(R.id.btn_delete_ad);
 
-            tvName.setText("🐾 " + mascota.getNombre());
+            if (anuncio.getCantidadMascotas() > 1) {
+                tvName.setText("🐾 " + mascota.getNombre() + " (+" + (anuncio.getCantidadMascotas() - 1) + " más)");
+            } else {
+                tvName.setText("🐾 " + mascota.getNombre());
+            }
+
             tvColor.setText(mascota.getColor());
             tvLocation.setText("📍 " + mascota.getUbicacionGps() + " (" + anuncio.getHora() + ")");
             tvCreator.setText("👤 Publicado por: " + mascota.getUsuarioCreador());
 
             card.setOnClickListener(v -> {
                 Intent intent = new Intent(Pantalla_inicio.this, DetalleMascotaActivity.class);
-                intent.putExtra("mascota", mascota);
+                intent.putExtra("anuncio", anuncio);
                 startActivity(intent);
             });
 

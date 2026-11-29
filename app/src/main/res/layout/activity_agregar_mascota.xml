@@ -18,7 +18,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Registrar Mascota Encontrada"
+            android:text="Registrar Anuncio de Mascotas"
             android:textColor="@color/header_teal"
             android:textSize="22sp"
             android:textStyle="bold"
@@ -26,11 +26,24 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
+        <TextView
+            android:id="@+id/tv_pets_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Mascotas añadidas a este anuncio: 0"
+            android:textColor="#00796B"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_add_title" />
+
         <EditText
             android:id="@+id/et_pet_name"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="16dp"
             android:autofillHints="name"
             android:background="@drawable/bg_search"
             android:hint="Nombre de la mascota"
@@ -43,13 +56,13 @@
             android:textSize="16sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tv_add_title" />
+            app:layout_constraintTop_toBottomOf="@id/tv_pets_count" />
 
         <EditText
             android:id="@+id/et_pet_color"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:autofillHints="color"
             android:background="@drawable/bg_search"
             android:hint="Color de la mascota"
@@ -65,14 +78,14 @@
             app:layout_constraintTop_toBottomOf="@id/et_pet_name" />
 
         <EditText
-            android:id="@+id/et_pet_info"
+            android:id="@+id/et_pet_raza"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:autofillHints="description"
+            android:layout_marginTop="12dp"
+            android:autofillHints="breed"
             android:background="@drawable/bg_search"
-            android:hint="Más información (ej: raza, tamaño, collar)"
-            android:inputType="textLongMessage"
+            android:hint="Raza de la mascota"
+            android:inputType="text"
             android:minHeight="48dp"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
@@ -82,6 +95,36 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/et_pet_color" />
+
+        <CheckBox
+            android:id="@+id/cb_pet_collar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="¿Tiene collar?"
+            android:textColor="#46495C"
+            android:textSize="16sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/et_pet_raza" />
+
+        <EditText
+            android:id="@+id/et_pet_info"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:autofillHints="description"
+            android:background="@drawable/bg_search"
+            android:hint="Más información"
+            android:inputType="textLongMessage"
+            android:minHeight="48dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="@color/black"
+            android:textColorHint="#757575"
+            android:textSize="16sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/cb_pet_collar" />
 
         <TextView
             android:id="@+id/tv_map_instruction"
@@ -95,11 +138,10 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/et_pet_info" />
 
-
         <FrameLayout
             android:id="@+id/map_frame_container"
             android:layout_width="0dp"
-            android:layout_height="220dp"
+            android:layout_height="200dp"
             android:layout_marginTop="8dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -131,18 +173,32 @@
             app:layout_constraintTop_toBottomOf="@id/map_frame_container" />
 
         <Button
-            android:id="@+id/btn_save_pet"
+            android:id="@+id/btn_add_another_pet"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="20dp"
+            android:backgroundTint="#00838F"
+            android:padding="10dp"
+            android:text="Añadir otra mascota a este anuncio"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/et_pet_location" />
+
+        <Button
+            android:id="@+id/btn_save_announcement"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:backgroundTint="@color/header_teal"
             android:padding="12dp"
-            android:text="Guardar Mascota"
+            android:text="Publicar Anuncio"
             android:textColor="@color/white"
             android:textSize="16sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/et_pet_location" />
+            app:layout_constraintTop_toBottomOf="@id/btn_add_another_pet" />
 
         <Button
             android:id="@+id/btn_cancel_pet"
@@ -154,7 +210,7 @@
             android:textColor="@color/white"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/btn_save_pet" />
+            app:layout_constraintTop_toBottomOf="@id/btn_save_announcement" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

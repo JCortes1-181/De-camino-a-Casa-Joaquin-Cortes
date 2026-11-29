@@ -21,15 +21,16 @@ public class AnuncioDB {
         dbconexion = new DBconexion(context);
     }
 
-    public boolean insertarAnuncio(String usuarioId, int mascotaId) {
+    public boolean insertarAnuncio(String usuarioId, String mascotaIds, int cantidadMascotas) {
         SQLiteDatabase db = dbconexion.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(DBconexion.COLUMN_ANUNCIO_USUARIO, usuarioId);
-        values.put(DBconexion.COLUMN_ANUNCIO_MASCOTA, mascotaId);
+        values.put(DBconexion.COLUMN_ANUNCIO_MASCOTAS_IDS, mascotaIds);
 
         String horaActual = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date());
         values.put(DBconexion.COLUMN_ANUNCIO_HORA, horaActual);
         values.put(DBconexion.COLUMN_ANUNCIO_ESTADO, "activo");
+        values.put(DBconexion.COLUMN_ANUNCIO_CANTIDAD, cantidadMascotas);
 
         long result = db.insert(DBconexion.TABLE_ANUNCIOS, null, values);
         db.close();
@@ -47,17 +48,48 @@ public class AnuncioDB {
             do {
                 int idIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_ID);
                 int usuarioIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_USUARIO);
-                int mascotaIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_MASCOTA);
+                int mascotasIdsIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_MASCOTAS_IDS);
                 int horaIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_HORA);
                 int estadoIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_ESTADO);
+                int cantidadIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_CANTIDAD);
 
                 int id = idIndex != -1 ? cursor.getInt(idIndex) : 0;
                 String usuarioId = usuarioIndex != -1 ? cursor.getString(usuarioIndex) : "";
-                int mascotaId = mascotaIndex != -1 ? cursor.getInt(mascotaIndex) : 0;
+                String mascotaIds = mascotasIdsIndex != -1 ? cursor.getString(mascotasIdsIndex) : "";
                 String hora = horaIndex != -1 ? cursor.getString(horaIndex) : "";
                 String estado = estadoIndex != -1 ? cursor.getString(estadoIndex) : "activo";
+                int cantidad = cantidadIndex != -1 ? cursor.getInt(cantidadIndex) : 1;
 
-                lista.add(new Anuncio(id, usuarioId, mascotaId, hora, estado));
+                lista.add(new Anuncio(id, usuarioId, mascotaIds, hora, estado, cantidad));
+            } while (cursor.moveToNext());
+            cursor.close();
+        }
+        db.close();
+        return lista;
+    }
+
+    public List<Anuncio> obtenerTodosLosAnuncios() {
+        List<Anuncio> lista = new ArrayList<>();
+        SQLiteDatabase db = dbconexion.getReadableDatabase();
+        Cursor cursor = db.query(DBconexion.TABLE_ANUNCIOS, null, null, null, null, null, "id DESC");
+
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                int idIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_ID);
+                int usuarioIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_USUARIO);
+                int mascotasIdsIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_MASCOTAS_IDS);
+                int horaIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_HORA);
+                int estadoIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_ESTADO);
+                int cantidadIndex = cursor.getColumnIndex(DBconexion.COLUMN_ANUNCIO_CANTIDAD);
+
+                int id = idIndex != -1 ? cursor.getInt(idIndex) : 0;
+                String usuarioId = usuarioIndex != -1 ? cursor.getString(usuarioIndex) : "";
+                String mascotaIds = mascotasIdsIndex != -1 ? cursor.getString(mascotasIdsIndex) : "";
+                String hora = horaIndex != -1 ? cursor.getString(horaIndex) : "";
+                String estado = estadoIndex != -1 ? cursor.getString(estadoIndex) : "activo";
+                int cantidad = cantidadIndex != -1 ? cursor.getInt(cantidadIndex) : 1;
+
+                lista.add(new Anuncio(id, usuarioId, mascotaIds, hora, estado, cantidad));
             } while (cursor.moveToNext());
             cursor.close();
         }

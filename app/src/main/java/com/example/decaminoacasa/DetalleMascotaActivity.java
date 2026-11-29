@@ -1,9 +1,13 @@
 package com.example.decaminoacasa;
 
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.WebView;
+import android.widget.Button;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -11,23 +15,15 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.decaminoacasa.DB.Clases.Anuncio;
 import com.example.decaminoacasa.DB.Clases.Mascota;
+import com.example.decaminoacasa.DB.Modelo.MascotaDB;
 
-/**
- * esta pantalla muestra la información de la mascota seleccionada,
- * incluyendo su descripcion y un mapa interactivo con el gps.
- */
 public class DetalleMascotaActivity extends AppCompatActivity {
 
     private double currentLat = -33.4489;
     private double currentLng = -70.6693;
 
-    /**
-     * Se ejecuta al crear la activity, configurando la interfaz visual, recuperando el objeto
-     * {@link Mascota} enviado por Intent y cargando su ubicación en el mapa.
-     *
-     * @param savedInstanceState Estado guardado pasado de la activity.
-     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -42,42 +38,81 @@ public class DetalleMascotaActivity extends AppCompatActivity {
         ImageButton btnBack = findViewById(R.id.btn_detail_back);
         btnBack.setOnClickListener(v -> finish());
 
-        TextView tvName = findViewById(R.id.tv_detail_pet_name);
-        TextView tvColor = findViewById(R.id.tv_detail_pet_color);
-        TextView tvInfo = findViewById(R.id.tv_detail_info_text);
         TextView tvGps = findViewById(R.id.tv_detail_gps_text);
         WebView wvMap = findViewById(R.id.wv_detail_map);
+        LinearLayout containerPets = findViewById(R.id.container_detalle_mascotas);
+        View cardContact = findViewById(R.id.card_contact);
+        Button btnCall = findViewById(R.id.btn_detail_call);
+        Button btnChat = findViewById(R.id.btn_detail_chat);
 
         wvMap.getSettings().setJavaScriptEnabled(true);
 
-        Mascota mascota = (Mascota) getIntent().getSerializableExtra("mascota");
-        if (mascota != null) {
-            tvName.setText(mascota.getNombre());
-            tvColor.setText("Color: " + mascota.getColor());
-            tvInfo.setText(mascota.getInformacion());
-            tvGps.setText(mascota.getUbicacionGps());
+        String currentUsername = getIntent().getStringExtra("username");
+        if (currentUsername == null) currentUsername = "";
 
-            try {
-                String loc = mascota.getUbicacionGps();
-                if (loc.contains("Lat:") && loc.contains("Lng:")) {
-                    String[] parts = loc.split(",");
-                    currentLat = Double.parseDouble(parts[0].replace("Lat:", "").trim());
-                    currentLng = Double.parseDouble(parts[1].split(" ")[1].trim());
-                }
-            } catch (Exception ignored) {}
+        Anuncio anuncio = (Anuncio) getIntent().getSerializableExtra("anuncio");
+        boolean esCreador = false;
+
+        if (anuncio != null) {
+            if (currentUsername != null && currentUsername.equalsIgnoreCase(anuncio.getUsuarioId())) {
+                esCreador = true;
+            }
+
+            MascotaDB mascotaDB = new MascotaDB(this);
+            String[] ids = anuncio.getMascotaIds().split(",");
+
+            for (String idStr : ids) {
+                try {
+                    int mId = Integer.parseInt(idStr.trim());
+                    Mascota mascota = mascotaDB.obtenerMascotaPorId(mId);
+                    if (mascota != null) {
+                        if (currentUsername.equalsIgnoreCase(mascota.getUsuarioCreador())) {
+                            esCreador = true;
+                        }
+
+                        View card = getLayoutInflater().inflate(R.layout.item_detalle_mascota_card, containerPets, false);
+                        TextView tvName = card.findViewById(R.id.tv_det_name);
+                        TextView tvColor = card.findViewById(R.id.tv_det_color);
+                        TextView tvRaza = card.findViewById(R.id.tv_det_raza);
+                        TextView tvCollar = card.findViewById(R.id.tv_det_collar);
+                        TextView tvInfo = card.findViewById(R.id.tv_det_info);
+
+                        tvName.setText("🐾 " + mascota.getNombre());
+                        tvColor.setText("Color: " + mascota.getColor());
+                        tvRaza.setText("Raza: " + mascota.getRaza());
+                        tvCollar.setText("Collar: " + mascota.getCollar());
+                        tvInfo.setText(mascota.getInformacion());
+
+                        containerPets.addView(card);
+
+                        if (currentLat == -33.4489 && mascota.getUbicacionGps() != null) {
+                            tvGps.setText(mascota.getUbicacionGps());
+                            try {
+                                String loc = mascota.getUbicacionGps();
+                                if (loc.contains("Lat:") && loc.contains("Lng:")) {
+                                    String[] parts = loc.split(",");
+                                    currentLat = Double.parseDouble(parts[0].replace("Lat:", "").trim());
+                                    currentLng = Double.parseDouble(parts[1].split(" ")[1].trim());
+                                }
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+
+        // Hide contact card if current user created the announcement
+        if (esCreador) {
+            cardContact.setVisibility(View.GONE);
+        } else {
+            cardContact.setVisibility(View.VISIBLE);
+            btnCall.setOnClickListener(v -> Toast.makeText(this, "Esto llamaria al creador del anuncio", Toast.LENGTH_SHORT).show());
+            btnChat.setOnClickListener(v -> Toast.makeText(this, "Esto abriria el chat con el creador del anuncio", Toast.LENGTH_SHORT).show());
         }
 
         loadMapInWebView(wvMap, currentLat, currentLng);
     }
 
-    /**
-     * Carga y renderiza un mapa interactivo que utiliza Leaflet dentro de un WebView,
-     * ubicando un marcador en las coordenadas de la mascota que puso el dueño.
-     *
-     * @param wv Instancia del WebView donde se mostrará el mapa.
-     * @param lat Latitud del punto de ubicación.
-     * @param lng Longitud del punto de ubicación.
-     */
     private void loadMapInWebView(WebView wv, double lat, double lng) {
         String htmlMap = "<!DOCTYPE html><html><head>" +
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">" +
@@ -87,7 +122,7 @@ public class DetalleMascotaActivity extends AppCompatActivity {
                 "</head><body><div id=\"map\"></div><script>" +
                 "var map = L.map('map').setView([" + lat + ", " + lng + "], 15);" +
                 "L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);" +
-                "L.marker([" + lat + ", " + lng + "]).addTo(map).bindPopup('Ubicación de la mascota').openPopup();" +
+                "L.marker([" + lat + ", " + lng + "]).addTo(map).bindPopup('Ubicación del anuncio').openPopup();" +
                 "</script></body></html>";
         wv.loadDataWithBaseURL(null, htmlMap, "text/html", "UTF-8", null);
     }
