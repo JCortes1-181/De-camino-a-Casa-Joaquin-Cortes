@@ -5,6 +5,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
+import com.example.decaminoacasa.DB.DBContract;
 import com.example.decaminoacasa.DB.DBconexion;
 import com.example.decaminoacasa.DB.Clases.Mascota;
 
@@ -28,6 +29,7 @@ public class MascotaDB {
         values.put(DBconexion.COLUMN_MASCOTA_INFO, mascota.getInformacion());
         values.put(DBconexion.COLUMN_MASCOTA_GPS, mascota.getUbicacionGps());
         values.put(DBconexion.COLUMN_MASCOTA_CREADOR, mascota.getUsuarioCreador());
+        values.put(DBconexion.COLUMN_MASCOTA_FOTO, mascota.getFotoBase64());
 
         long result = db.insert(DBconexion.TABLE_MASCOTAS, null, values);
         db.close();
@@ -50,6 +52,7 @@ public class MascotaDB {
             int infoIndex = cursor.getColumnIndex(DBconexion.COLUMN_MASCOTA_INFO);
             int gpsIndex = cursor.getColumnIndex(DBconexion.COLUMN_MASCOTA_GPS);
             int creadorIndex = cursor.getColumnIndex(DBconexion.COLUMN_MASCOTA_CREADOR);
+            int fotoIndex = cursor.getColumnIndex(DBconexion.COLUMN_MASCOTA_FOTO);
 
             int petId = idIndex != -1 ? cursor.getInt(idIndex) : 0;
             String nom = nombreIndex != -1 ? cursor.getString(nombreIndex) : "";
@@ -59,8 +62,9 @@ public class MascotaDB {
             String info = infoIndex != -1 ? cursor.getString(infoIndex) : "";
             String gps = gpsIndex != -1 ? cursor.getString(gpsIndex) : "";
             String creador = creadorIndex != -1 ? cursor.getString(creadorIndex) : "";
+            String foto = fotoIndex != -1 ? cursor.getString(fotoIndex) : "";
 
-            mascota = new Mascota(petId, nom, color, raza, collar, info, gps, creador);
+            mascota = new Mascota(petId, nom, color, raza, collar, info, gps, creador, foto);
             cursor.close();
         }
         db.close();
@@ -82,6 +86,7 @@ public class MascotaDB {
                 int infoIndex = cursor.getColumnIndex(DBconexion.COLUMN_MASCOTA_INFO);
                 int gpsIndex = cursor.getColumnIndex(DBconexion.COLUMN_MASCOTA_GPS);
                 int creadorIndex = cursor.getColumnIndex(DBconexion.COLUMN_MASCOTA_CREADOR);
+                int fotoIndex = cursor.getColumnIndex(DBconexion.COLUMN_MASCOTA_FOTO);
 
                 int id = idIndex != -1 ? cursor.getInt(idIndex) : 0;
                 String nom = nombreIndex != -1 ? cursor.getString(nombreIndex) : "";
@@ -91,12 +96,41 @@ public class MascotaDB {
                 String info = infoIndex != -1 ? cursor.getString(infoIndex) : "";
                 String gps = gpsIndex != -1 ? cursor.getString(gpsIndex) : "";
                 String creador = creadorIndex != -1 ? cursor.getString(creadorIndex) : "";
+                String foto = fotoIndex != -1 ? cursor.getString(fotoIndex) : "";
 
-                lista.add(new Mascota(id, nom, color, raza, collar, info, gps, creador));
+                lista.add(new Mascota(id, nom, color, raza, collar, info, gps, creador, foto));
             } while (cursor.moveToNext());
             cursor.close();
         }
         db.close();
         return lista;
+    }
+
+    public boolean actualizarMascota(int id, String nombre, String color, String raza, String collar, String informacion, String ubicacionGps) {
+        SQLiteDatabase db = dbconexion.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(DBContract.MascotaEntry.COLUMN_NOMBRE, nombre);
+        values.put(DBContract.MascotaEntry.COLUMN_COLOR, color);
+        values.put(DBContract.MascotaEntry.COLUMN_RAZA, raza);
+        values.put(DBContract.MascotaEntry.COLUMN_COLLAR, collar);
+        values.put(DBContract.MascotaEntry.COLUMN_INFO, informacion);
+        values.put(DBContract.MascotaEntry.COLUMN_GPS, ubicacionGps);
+
+        String selection = DBContract.MascotaEntry._ID + " = ?";
+        String[] selectionArgs = {String.valueOf(id)};
+
+        int rows = db.update(DBContract.MascotaEntry.TABLE_NAME, values, selection, selectionArgs);
+        db.close();
+        return rows > 0;
+    }
+
+    public boolean eliminarMascota(int id) {
+        SQLiteDatabase db = dbconexion.getWritableDatabase();
+        String selection = DBContract.MascotaEntry._ID + " = ?";
+        String[] selectionArgs = {String.valueOf(id)};
+
+        int rows = db.delete(DBContract.MascotaEntry.TABLE_NAME, selection, selectionArgs);
+        db.close();
+        return rows > 0;
     }
 }

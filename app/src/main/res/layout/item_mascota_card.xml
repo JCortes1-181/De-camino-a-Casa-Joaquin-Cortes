@@ -15,6 +15,16 @@
         android:orientation="vertical"
         android:padding="16dp">
 
+        <ImageView
+            android:id="@+id/iv_card_photo"
+            android:layout_width="match_parent"
+            android:layout_height="160dp"
+            android:layout_marginBottom="12dp"
+            android:background="#E0E0E0"
+            android:contentDescription="Foto de mascota"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_map_pin_dog" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

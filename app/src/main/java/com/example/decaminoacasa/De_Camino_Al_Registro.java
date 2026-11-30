@@ -2,6 +2,7 @@ package com.example.decaminoacasa;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -16,18 +17,21 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.decaminoacasa.DB.Clases.Usuario;
 import com.example.decaminoacasa.DB.Modelo.UsuarioDB;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
 
 /**
  * Pantalla encargada del registro de los nuevos usuarios en la aplicación,
- * valida los datos ingresados y los almacena en la base de datos sqlite.
+ * valida los datos ingresados y los almacena en la base de datos sqlite y Firebase.
  */
 public class De_Camino_Al_Registro extends AppCompatActivity {
 
     private UsuarioDB usuarioDB;
 
     /**
-     * Se ejecuta al crear la activity, configura la interfaz visual, tiene restricciones de seguridad
-     * y los eventos de clic para registrar un usuario o volver a la pantalla anterior.
+     * Se ejecuta al crear la activity, configura la interfaz visual, restricciones de seguridad
+     * y los eventos de clic para registrar un usuario.
      *
      * @param savedInstanceState Estado guardado anterior de la activity.
      */
@@ -64,17 +68,39 @@ public class De_Camino_Al_Registro extends AppCompatActivity {
             if (name.isEmpty() || password.isEmpty() || phone.isEmpty()) {
                 Toast.makeText(De_Camino_Al_Registro.this, "completar todos los campos", Toast.LENGTH_SHORT).show();
             } else {
-                Usuario usuario = new Usuario(name, phone, password, rol);
-                boolean inserted = usuarioDB.insertarUsuario(usuario);
-                if (inserted) {
-                    Toast.makeText(De_Camino_Al_Registro.this, "Registro completado en Base de Datos", Toast.LENGTH_SHORT).show();
-                    Intent intent = new Intent(De_Camino_Al_Registro.this, MainActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(intent);
-                    finish();
-                } else {
-                    Toast.makeText(De_Camino_Al_Registro.this, "Error al registrar usuario", Toast.LENGTH_SHORT).show();
-                }
+                String email = name.toLowerCase().replaceAll("\\s+", "") + "@decaminoacasa.com";
+
+                FirebaseAuth.getInstance().createUserWithEmailAndPassword(email, password)
+                        .addOnCompleteListener(task -> {
+                            if (task.isSuccessful()) {
+                                String uid = task.getResult().getUser().getUid();
+
+                                DatabaseReference ref = FirebaseDatabase.getInstance("https://decaminoacasa-85b1f-default-rtdb.firebaseio.com")
+                                        .getReference("usuarios").child(uid);
+
+                                Usuario usuarioCloud = new Usuario(name, phone, "", rol);
+                                ref.setValue(usuarioCloud).addOnCompleteListener(dbTask -> {
+                                    if (dbTask.isSuccessful()) {
+                                        Log.e("FIREBASE_TEST", "Usuario guardado en Realtime Database con éxito");
+                                    } else {
+                                        Log.e("FIREBASE_TEST", "Error al guardar en Realtime Database: " + dbTask.getException().getMessage(), dbTask.getException());
+                                    }
+                                });
+
+                                Usuario usuarioLocal = new Usuario(name, phone, password, rol);
+                                usuarioDB.insertarUsuario(usuarioLocal);
+
+                                Toast.makeText(De_Camino_Al_Registro.this, "Registro completado con éxito", Toast.LENGTH_SHORT).show();
+                                Intent intent = new Intent(De_Camino_Al_Registro.this, MainActivity.class);
+                                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                startActivity(intent);
+                                finish();
+                            } else {
+                                String errorMsg = task.getException() != null ? task.getException().getMessage() : "Error desconocido";
+                                Log.e("FIREBASE_TEST", "Error de registro en Firebase: " + errorMsg, task.getException());
+                                Toast.makeText(De_Camino_Al_Registro.this, "Error de registro: " + errorMsg, Toast.LENGTH_LONG).show();
+                            }
+                        });
             }
         });
     }

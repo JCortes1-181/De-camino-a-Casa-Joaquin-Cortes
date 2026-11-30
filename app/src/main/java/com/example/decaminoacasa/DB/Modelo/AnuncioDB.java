@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
 import com.example.decaminoacasa.DB.Clases.Anuncio;
+import com.example.decaminoacasa.DB.DBContract;
 import com.example.decaminoacasa.DB.DBconexion;
 
 import java.text.SimpleDateFormat;
@@ -103,6 +104,30 @@ public class AnuncioDB {
         values.put(DBconexion.COLUMN_ANUNCIO_ESTADO, "inactivo");
 
         int rows = db.update(DBconexion.TABLE_ANUNCIOS, values, DBconexion.COLUMN_ANUNCIO_ID + " = ?", new String[]{String.valueOf(id)});
+        db.close();
+        return rows > 0;
+    }
+
+    public boolean actualizarAnuncio(int id, String mascotaIds, int cantidadMascotas) {
+        SQLiteDatabase db = dbconexion.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(DBContract.AnuncioEntry.COLUMN_MASCOTA_IDS, mascotaIds);
+        values.put(DBContract.AnuncioEntry.COLUMN_CANTIDAD_MASCOTAS, cantidadMascotas);
+
+        String selection = DBContract.AnuncioEntry._ID + " = ?";
+        String[] selectionArgs = {String.valueOf(id)};
+
+        int rows = db.update(DBContract.AnuncioEntry.TABLE_NAME, values, selection, selectionArgs);
+        db.close();
+        return rows > 0;
+    }
+
+    public boolean eliminarAnuncio(int id) {
+        SQLiteDatabase db = dbconexion.getWritableDatabase();
+        String selection = DBContract.AnuncioEntry._ID + " = ?";
+        String[] selectionArgs = {String.valueOf(id)};
+
+        int rows = db.delete(DBContract.AnuncioEntry.TABLE_NAME, selection, selectionArgs);
         db.close();
         return rows > 0;
     }

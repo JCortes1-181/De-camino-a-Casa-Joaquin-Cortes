@@ -10,6 +10,9 @@ public class Anuncio implements Serializable {
     private String estado;
     private int cantidadMascotas;
 
+    public Anuncio() {
+    }
+
     public Anuncio(int id, String usuarioId, String mascotaIds, String hora, String estado, int cantidadMascotas) {
         this.id = id;
         this.usuarioId = usuarioId;
@@ -61,7 +64,27 @@ public class Anuncio implements Serializable {
         return cantidadMascotas;
     }
 
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public void setUsuarioId(String usuarioId) {
+        this.usuarioId = usuarioId;
+    }
+
+    public void setMascotaIds(String mascotaIds) {
+        this.mascotaIds = mascotaIds;
+    }
+
+    public void setHora(String hora) {
+        this.hora = hora;
+    }
+
     public void setEstado(String estado) {
         this.estado = estado;
+    }
+
+    public void setCantidadMascotas(int cantidadMascotas) {
+        this.cantidadMascotas = cantidadMascotas;
     }
 }

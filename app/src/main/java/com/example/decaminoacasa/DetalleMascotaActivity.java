@@ -1,10 +1,14 @@
 package com.example.decaminoacasa;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -71,11 +75,28 @@ public class DetalleMascotaActivity extends AppCompatActivity {
                         }
 
                         View card = getLayoutInflater().inflate(R.layout.item_detalle_mascota_card, containerPets, false);
+                        ImageView ivDetPhoto = card.findViewById(R.id.iv_det_photo);
                         TextView tvName = card.findViewById(R.id.tv_det_name);
                         TextView tvColor = card.findViewById(R.id.tv_det_color);
                         TextView tvRaza = card.findViewById(R.id.tv_det_raza);
                         TextView tvCollar = card.findViewById(R.id.tv_det_collar);
                         TextView tvInfo = card.findViewById(R.id.tv_det_info);
+
+                        if (mascota.getFotoBase64() != null && !mascota.getFotoBase64().trim().isEmpty()) {
+                            try {
+                                byte[] decodedBytes = Base64.decode(mascota.getFotoBase64(), Base64.DEFAULT);
+                                Bitmap bmp = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.length);
+                                if (bmp != null) {
+                                    ivDetPhoto.setImageBitmap(bmp);
+                                } else {
+                                    ivDetPhoto.setImageResource(R.drawable.ic_map_pin_dog);
+                                }
+                            } catch (Exception e) {
+                                ivDetPhoto.setImageResource(R.drawable.ic_map_pin_dog);
+                            }
+                        } else {
+                            ivDetPhoto.setImageResource(R.drawable.ic_map_pin_dog);
+                        }
 
                         tvName.setText("🐾 " + mascota.getNombre());
                         tvColor.setText("Color: " + mascota.getColor());
@@ -91,8 +112,14 @@ public class DetalleMascotaActivity extends AppCompatActivity {
                                 String loc = mascota.getUbicacionGps();
                                 if (loc.contains("Lat:") && loc.contains("Lng:")) {
                                     String[] parts = loc.split(",");
-                                    currentLat = Double.parseDouble(parts[0].replace("Lat:", "").trim());
-                                    currentLng = Double.parseDouble(parts[1].split(" ")[1].trim());
+                                    if (parts.length >= 2) {
+                                        String latStr = parts[0].replace("Lat:", "").trim();
+                                        currentLat = Double.parseDouble(latStr);
+
+                                        String lngPartFull = parts[1].replace("Lng:", "").trim();
+                                        String lngStr = lngPartFull.split(" ")[0].trim();
+                                        currentLng = Double.parseDouble(lngStr);
+                                    }
                                 }
                             } catch (Exception ignored) {}
                         }

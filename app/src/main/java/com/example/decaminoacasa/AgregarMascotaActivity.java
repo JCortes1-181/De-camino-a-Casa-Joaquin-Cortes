@@ -2,16 +2,25 @@ package com.example.decaminoacasa;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
+import android.util.Base64;
+import android.util.Log;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -19,16 +28,24 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.decaminoacasa.DB.Clases.Anuncio;
 import com.example.decaminoacasa.DB.Clases.Mascota;
 import com.example.decaminoacasa.DB.Modelo.AnuncioDB;
 import com.example.decaminoacasa.DB.Modelo.MascotaDB;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Executors;
 
 public class AgregarMascotaActivity extends AppCompatActivity {
 
@@ -38,11 +55,13 @@ public class AgregarMascotaActivity extends AppCompatActivity {
     private CheckBox cbCollar;
     private TextView tvPetsCount;
     private WebView wvMapPicker;
+    private ImageView ivPetPhoto;
     private static final int LOCATION_PERMISSION_REQUEST_CODE = 1001;
     private String username;
 
     private double currentLat = -20.2141;
     private double currentLng = -70.1522;
+    private String currentPhotoBase64 = "";
 
     private final List<Mascota> mascotasTemp = new ArrayList<>();
 
@@ -68,6 +87,23 @@ public class AgregarMascotaActivity extends AppCompatActivity {
         etLocation = findViewById(R.id.et_pet_location);
         tvPetsCount = findViewById(R.id.tv_pets_count);
         wvMapPicker = findViewById(R.id.wv_map_picker);
+        ivPetPhoto = findViewById(R.id.iv_pet_photo);
+        Button btnSelectPhoto = findViewById(R.id.btn_select_photo);
+
+        ActivityResultLauncher<PickVisualMediaRequest> pickMedia = registerForActivityResult(
+                new ActivityResultContracts.PickVisualMedia(),
+                uri -> {
+                    if (uri != null) {
+                        procesarUriImagen(uri);
+                    }
+                }
+        );
+
+        btnSelectPhoto.setOnClickListener(v -> pickMedia.launch(
+                new PickVisualMediaRequest.Builder()
+                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                        .build()
+        ));
 
         wvMapPicker.getSettings().setJavaScriptEnabled(true);
         wvMapPicker.setWebViewClient(new WebViewClient() {
@@ -137,12 +173,64 @@ public class AgregarMascotaActivity extends AppCompatActivity {
                         sb.append(",");
                     }
                 }
-                anuncioDB.insertarAnuncio(username, sb.toString(), mascotasTemp.size());
+                String mascotaIdsStr = sb.toString();
+                anuncioDB.insertarAnuncio(username, mascotaIdsStr, mascotasTemp.size());
+
+                try {
+                    DatabaseReference anunciosRef = FirebaseDatabase.getInstance("https://decaminoacasa-85b1f-default-rtdb.firebaseio.com")
+                            .getReference("anuncios");
+                    String anuncioKey = anunciosRef.push().getKey();
+                    if (anuncioKey != null) {
+                        String horaActual = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date());
+                        Anuncio anuncioCloud = new Anuncio(username, mascotaIdsStr, horaActual, mascotasTemp.size());
+                        anunciosRef.child(anuncioKey).setValue(anuncioCloud);
+                    }
+                } catch (Exception e) {
+                    Log.e("FIREBASE_TEST", "Error al subir anuncio a Firebase: " + e.getMessage(), e);
+                }
+
                 Toast.makeText(this, "¡Anuncio publicado con éxito (" + mascotasTemp.size() + " mascotas)!", Toast.LENGTH_SHORT).show();
                 setResult(RESULT_OK);
                 finish();
             } else {
                 Toast.makeText(this, "Error al publicar el anuncio", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void procesarUriImagen(Uri uri) {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                InputStream inputStream = getContentResolver().openInputStream(uri);
+                Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
+                if (inputStream != null) inputStream.close();
+
+                if (bitmap != null) {
+                    int maxWidth = 600;
+                    int maxHeight = 600;
+                    int width = bitmap.getWidth();
+                    int height = bitmap.getHeight();
+
+                    if (width > maxWidth || height > maxHeight) {
+                        float ratio = Math.min((float) maxWidth / width, (float) maxHeight / height);
+                        width = Math.round(width * ratio);
+                        height = Math.round(height * ratio);
+                        bitmap = Bitmap.createScaledBitmap(bitmap, width, height, true);
+                    }
+
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 65, baos);
+                    byte[] bytes = baos.toByteArray();
+                    currentPhotoBase64 = Base64.encodeToString(bytes, Base64.DEFAULT);
+
+                    Bitmap finalBitmap = bitmap;
+                    runOnUiThread(() -> {
+                        ivPetPhoto.setImageBitmap(finalBitmap);
+                        Toast.makeText(this, "Foto cargada y comprimida correctamente", Toast.LENGTH_SHORT).show();
+                    });
+                }
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Error al procesar la imagen", Toast.LENGTH_SHORT).show());
             }
         });
     }
@@ -160,7 +248,7 @@ public class AgregarMascotaActivity extends AppCompatActivity {
             return false;
         }
 
-        Mascota mascota = new Mascota(name, color, raza, collar, info, location, username);
+        Mascota mascota = new Mascota(name, color, raza, collar, info, location, username, currentPhotoBase64);
         mascotasTemp.add(mascota);
         tvPetsCount.setText("Mascotas añadidas a este anuncio: " + mascotasTemp.size());
         return true;
@@ -172,6 +260,8 @@ public class AgregarMascotaActivity extends AppCompatActivity {
         etRaza.setText("");
         cbCollar.setChecked(false);
         etInfo.setText("");
+        currentPhotoBase64 = "";
+        ivPetPhoto.setImageResource(android.R.drawable.ic_menu_camera);
         etName.requestFocus();
     }
 
@@ -194,10 +284,10 @@ public class AgregarMascotaActivity extends AppCompatActivity {
                     if (location != null) {
                         currentLat = location.getLatitude();
                         currentLng = location.getLongitude();
-                        String gpsStr = String.format(Locale.getDefault(), "Lat: %.4f, Lng: %.4f (GPS Real)", currentLat, currentLng);
+                        String gpsStr = String.format(Locale.getDefault(), "Lat: %.4f, Lng: %.4f (GPS)", currentLat, currentLng);
                         etLocation.setText(gpsStr);
                         loadPickerMap(currentLat, currentLng);
-                        Toast.makeText(this, "¡Ubicación GPS real obtenida!", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "¡Ubicación GPS obtenida!", Toast.LENGTH_SHORT).show();
                     } else {
                         fusedLocationClient.getLastLocation().addOnSuccessListener(this, lastLoc -> {
                             if (lastLoc != null) {
@@ -234,7 +324,7 @@ public class AgregarMascotaActivity extends AppCompatActivity {
                 "  window.location.href = 'latlng://' + pos.lat + ',' + pos.lng;" +
                 "});" +
                 "</script></body></html>";
-        wvMapPicker.loadDataWithBaseURL(null, htmlMap, "text/html", "UTF-8", null);
+                wvMapPicker.loadDataWithBaseURL(null, htmlMap, "text/html", "UTF-8", null);
     }
 
     @Override

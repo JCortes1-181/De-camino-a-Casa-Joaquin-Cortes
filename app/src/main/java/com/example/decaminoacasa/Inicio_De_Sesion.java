@@ -2,6 +2,7 @@ package com.example.decaminoacasa;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -15,10 +16,11 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.decaminoacasa.DB.Clases.Usuario;
 import com.example.decaminoacasa.DB.Modelo.UsuarioDB;
+import com.google.firebase.auth.FirebaseAuth;
 
 /**
  * Pantalla de inicio de sesión de la aplicación, encargada de autenticar la informacion
- * del usuario en la base de datos y redirigir según su rol, siendo que por ahora hay normales y admin.
+ * del usuario en la base de datos de Firebase / SQLite y redirigir según su rol.
  */
 public class Inicio_De_Sesion extends AppCompatActivity {
 
@@ -57,21 +59,47 @@ public class Inicio_De_Sesion extends AppCompatActivity {
 
             if (username.isEmpty() || password.isEmpty()) {
                 Toast.makeText(Inicio_De_Sesion.this, "Por favor ingresa un usuario y una contraseña", Toast.LENGTH_SHORT).show();
-            } else if (usuarioDB.validarUsuario(username, password)) {
-                Toast.makeText(Inicio_De_Sesion.this, "Bienvenido", Toast.LENGTH_SHORT).show();
-                Usuario u = usuarioDB.obtenerUsuarioPorNombre(username);
-                if (u != null && "admin".equalsIgnoreCase(u.getRol())) {
-                    Intent intent = new Intent(Inicio_De_Sesion.this, AdminActivity.class);
-                    startActivity(intent);
-                    finish();
-                } else {
-                    Intent intent = new Intent(Inicio_De_Sesion.this, Pantalla_inicio.class);
-                    intent.putExtra("username", username);
-                    startActivity(intent);
-                    finish();
-                }
             } else {
-                Toast.makeText(Inicio_De_Sesion.this, "Usuario o contraseña incorrecta", Toast.LENGTH_SHORT).show();
+                String email = username.toLowerCase().replaceAll("\\s+", "") + "@decaminoacasa.com";
+
+                FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password)
+                        .addOnCompleteListener(task -> {
+                            if (task.isSuccessful()) {
+                                Toast.makeText(Inicio_De_Sesion.this, "Bienvenido (Firebase)", Toast.LENGTH_SHORT).show();
+                                Usuario u = usuarioDB.obtenerUsuarioPorNombre(username);
+                                if (u != null && "admin".equalsIgnoreCase(u.getRol())) {
+                                    Intent intent = new Intent(Inicio_De_Sesion.this, AdminActivity.class);
+                                    startActivity(intent);
+                                    finish();
+                                } else {
+                                    Intent intent = new Intent(Inicio_De_Sesion.this, Pantalla_inicio.class);
+                                    intent.putExtra("username", username);
+                                    startActivity(intent);
+                                    finish();
+                                }
+                            } else {
+                                String errorMsg = task.getException() != null ? task.getException().getMessage() : "Error desconocido";
+                                Log.e("FIREBASE_TEST", "Error de login en Firebase: " + errorMsg, task.getException());
+
+                                // Fallback a SQLite local
+                                if (usuarioDB.validarUsuario(username, password)) {
+                                    Toast.makeText(Inicio_De_Sesion.this, "Bienvenido (Modo Local SQLite)", Toast.LENGTH_SHORT).show();
+                                    Usuario u = usuarioDB.obtenerUsuarioPorNombre(username);
+                                    if (u != null && "admin".equalsIgnoreCase(u.getRol())) {
+                                        Intent intent = new Intent(Inicio_De_Sesion.this, AdminActivity.class);
+                                        startActivity(intent);
+                                        finish();
+                                    } else {
+                                        Intent intent = new Intent(Inicio_De_Sesion.this, Pantalla_inicio.class);
+                                        intent.putExtra("username", username);
+                                        startActivity(intent);
+                                        finish();
+                                    }
+                                } else {
+                                    Toast.makeText(Inicio_De_Sesion.this, "Usuario o contraseña incorrecta: " + errorMsg, Toast.LENGTH_LONG).show();
+                                }
+                            }
+                        });
             }
         });
     }

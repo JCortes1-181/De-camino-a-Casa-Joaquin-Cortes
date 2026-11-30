@@ -12,6 +12,12 @@ public class Usuario {
     private String estado;
 
     /**
+     * Constructor vacío público requerido para serialización / Firebase.
+     */
+    public Usuario() {
+    }
+
+    /**
      * Constructor completo para usuarios recuperados de la base de datos.
      *
      * @param id el id del usuario en el registro.

@@ -9,7 +9,7 @@ import androidx.annotation.Nullable;
 public class DBconexion extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "DB_CaminoACasa.db";
-    private static final int DB_VERSION = 10;
+    private static final int DB_VERSION = 11;
 
     public static final String TABLE_USUARIOS = "usuarios";
     public static final String COLUMN_ID = "id";
@@ -28,6 +28,7 @@ public class DBconexion extends SQLiteOpenHelper {
     public static final String COLUMN_MASCOTA_INFO = "informacion";
     public static final String COLUMN_MASCOTA_GPS = "ubicacion_gps";
     public static final String COLUMN_MASCOTA_CREADOR = "usuario_creador";
+    public static final String COLUMN_MASCOTA_FOTO = "foto_base64";
 
     public static final String TABLE_ANUNCIOS = "anuncios";
     public static final String COLUMN_ANUNCIO_ID = "id";
@@ -60,7 +61,8 @@ public class DBconexion extends SQLiteOpenHelper {
                 COLUMN_MASCOTA_COLLAR + " TEXT, " +
                 COLUMN_MASCOTA_INFO + " TEXT, " +
                 COLUMN_MASCOTA_GPS + " TEXT, " +
-                COLUMN_MASCOTA_CREADOR + " TEXT)";
+                COLUMN_MASCOTA_CREADOR + " TEXT, " +
+                COLUMN_MASCOTA_FOTO + " TEXT)";
         db.execSQL(createTableMascotas);
 
         String createTableAnuncios = "CREATE TABLE " + TABLE_ANUNCIOS + " (" +
@@ -75,9 +77,10 @@ public class DBconexion extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_USUARIOS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_MASCOTAS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_ANUNCIOS);
-        onCreate(db);
+        if (oldVersion < 11) {
+            try {
+                db.execSQL("ALTER TABLE " + TABLE_MASCOTAS + " ADD COLUMN " + COLUMN_MASCOTA_FOTO + " TEXT;");
+            } catch (Exception ignored) {}
+        }
     }
 }
