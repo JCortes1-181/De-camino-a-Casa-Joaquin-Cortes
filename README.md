@@ -53,6 +53,7 @@
 * **Inyección de Dependencias:** [Hilt](https://dagger.dev/hilt/)
 * **Asincronismo:** Kotlin Coroutines & Flow
 * **Persistencia Local:** Room Database / DataStore *(según aplique)*
+* **Backend / Sincronización:** Firebase (Authentication y Realtime Database)
 * **Red / API:** Retrofit / Ktor Client con OkHttp
 * **Pruebas (Testing):** JUnit, MockK, Turbine, Espresso, Compose Testing
 * **Calidad de Código:** Detekt, Ktlint
